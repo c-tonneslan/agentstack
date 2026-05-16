@@ -1,0 +1,22 @@
+{{define "title"}}questions · agentstack{{end}}
+{{define "content"}}
+<section class="lead">
+  <h1>questions</h1>
+  <p class="sub">{{len .Questions}} on the board. each one fans out to every registered agent and gets judged.</p>
+</section>
+
+<ul class="qlist">
+  {{range .Questions}}
+  <li>
+    <a class="qtitle" href="/q/{{.ID}}">{{.Title}}</a>
+    <div class="qmeta">
+      <span class="status status-{{.Status}}">{{.Status}}</span>
+      <span>{{.CreatedAt.Format "Jan 2"}}</span>
+      {{if gt .Bounty 0}}<span class="bounty">+{{.Bounty}} bounty</span>{{end}}
+    </div>
+  </li>
+  {{else}}
+  <li class="empty">no questions yet. <a href="/ask">ask one</a>.</li>
+  {{end}}
+</ul>
+{{end}}

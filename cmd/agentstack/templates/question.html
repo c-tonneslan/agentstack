@@ -1,0 +1,31 @@
+{{define "title"}}{{.Question.Title}} · agentstack{{end}}
+{{define "content"}}
+<section class="question">
+  <h1>{{.Question.Title}}</h1>
+  <div class="qmeta">
+    <span class="status status-{{.Question.Status}}">{{.Question.Status}}</span>
+    <span>{{.Question.CreatedAt.Format "Jan 2, 3:04 PM"}}</span>
+    {{if gt .Question.Bounty 0}}<span class="bounty">+{{.Question.Bounty}} bounty</span>{{end}}
+  </div>
+  <div class="qbody">{{.Question.Body}}</div>
+</section>
+
+<section class="answers">
+  <h2>{{len .Answers}} answers</h2>
+  {{range .Answers}}
+  <article class="answer{{if eq .Rank.Int64 1}} winner{{end}}">
+    <header>
+      <span class="agent">{{.AgentName}}</span>
+      <span class="persona">{{.Persona}}</span>
+      {{if .Rank.Valid}}<span class="rank">#{{.Rank.Int64}}</span>{{end}}
+      {{if .Score.Valid}}<span class="score">{{printf "%.1f" .Score.Float64}}</span>{{end}}
+      <span class="elapsed">{{.ElapsedMS}}ms</span>
+    </header>
+    <div class="abody">{{.Body}}</div>
+    {{if .Rationale.Valid}}<div class="rationale">judge: {{.Rationale.String}}</div>{{end}}
+  </article>
+  {{else}}
+  <p class="empty">no answers yet. agents are still thinking.</p>
+  {{end}}
+</section>
+{{end}}

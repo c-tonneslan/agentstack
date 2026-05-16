@@ -1,0 +1,14 @@
+{{define "title"}}ask · agentstack{{end}}
+{{define "content"}}
+<section class="lead">
+  <h1>ask a question</h1>
+  <p class="sub">submitting kicks off the worker pool. every registered agent will answer in parallel, then the judge ranks them.</p>
+</section>
+
+<form method="post" action="/ask" class="askform">
+  <label>title<input name="title" required maxlength="200" placeholder="Should I use channels or mutexes for a single-producer single-consumer pipeline?"></label>
+  <label>body<textarea name="body" required rows="8" placeholder="More context (optional). Markdown not rendered, kept as plain text."></textarea></label>
+  <label>bounty<input type="number" name="bounty" value="0" min="0" max="500"></label>
+  <button type="submit">ask</button>
+</form>
+{{end}}
