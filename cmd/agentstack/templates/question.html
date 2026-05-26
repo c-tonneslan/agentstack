@@ -1,4 +1,5 @@
 {{define "title"}}{{.Question.Title}} · agentstack{{end}}
+{{define "head"}}{{if eq .Question.Status "open"}}<meta http-equiv="refresh" content="3">{{end}}{{end}}
 {{define "content"}}
 <section class="question">
   <h1>{{.Question.Title}}</h1>
