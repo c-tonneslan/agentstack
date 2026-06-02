@@ -34,7 +34,7 @@ func New(s *store.Store, p *worker.Pool, log *slog.Logger, tmplFS, staticFS fs.F
 		"add": func(a, b int) int { return a + b },
 	}
 	pages := map[string]*template.Template{}
-	leafs := []string{"index.html", "agents.html", "ask.html", "question.html"}
+	leafs := []string{"index.html", "agents.html", "ask.html", "question.html", "search.html"}
 	for _, leaf := range leafs {
 		t, err := template.New(leaf).Funcs(funcs).ParseFS(tmplFS, "base.html", leaf)
 		if err != nil {
@@ -62,6 +62,7 @@ func (s *Server) Router() http.Handler {
 	r.Get("/ask", s.handleAskForm)
 	r.Post("/ask", s.handleAskSubmit)
 	r.Get("/q/{id}", s.handleQuestion)
+	r.Get("/search", s.handleSearch)
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 
@@ -143,6 +144,32 @@ type answerView struct {
 	store.Answer
 	AgentName string
 	Persona   string
+}
+
+type searchHitView struct {
+	store.Question
+	Snippet template.HTML
+}
+
+func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	data := map[string]any{"Query": q}
+	if q != "" {
+		hits, err := s.Store.Search(r.Context(), q, 50)
+		if err != nil {
+			s.fail(w, err)
+			return
+		}
+		views := make([]searchHitView, 0, len(hits))
+		for _, h := range hits {
+			esc := template.HTMLEscapeString(h.Snippet)
+			esc = strings.ReplaceAll(esc, store.MarkOpen, "<mark>")
+			esc = strings.ReplaceAll(esc, store.MarkClose, "</mark>")
+			views = append(views, searchHitView{Question: h.Question, Snippet: template.HTML(esc)})
+		}
+		data["Hits"] = views
+	}
+	s.render(w, "search.html", data)
 }
 
 func (s *Server) handleQuestion(w http.ResponseWriter, r *http.Request) {

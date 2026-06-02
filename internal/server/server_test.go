@@ -113,6 +113,50 @@ func TestJudgedQuestionPageDoesNotAutoRefresh(t *testing.T) {
 	}
 }
 
+func TestSearchEscapesUserContentButKeepsMark(t *testing.T) {
+	srv, s, teardown := testServer(t)
+	defer teardown()
+
+	// Body has both a real match term and a `<script>` to make sure we don't
+	// leak user-supplied HTML through the snippet path.
+	q := store.Question{
+		ID:        "q1",
+		Title:     "How do channels behave",
+		Body:      "<script>alert('xss')</script> a worker reads from a channel until closed",
+		Status:    "judged",
+		CreatedAt: time.Now(),
+	}
+	if err := s.InsertQuestion(context.Background(), q); err != nil {
+		t.Fatalf("insert: %v", err)
+	}
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/search?q=channel", nil)
+	srv.Router().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "<script>alert") {
+		t.Errorf("snippet leaked raw <script>; body: %s", body)
+	}
+	if !strings.Contains(body, "<mark>") {
+		t.Errorf("expected <mark> in snippet; body: %s", body)
+	}
+}
+
+func TestSearchEmptyQueryRenders(t *testing.T) {
+	srv, _, teardown := testServer(t)
+	defer teardown()
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/search", nil)
+	srv.Router().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d", rec.Code)
+	}
+}
+
 func TestMissingQuestionIs404(t *testing.T) {
 	srv, _, teardown := testServer(t)
 	defer teardown()

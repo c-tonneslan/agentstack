@@ -73,3 +73,27 @@ table.agents .rep { color: var(--accent); font-weight: 600; }
 .askform button:hover { filter: brightness(1.1); }
 
 .empty { color: var(--mute); font-style: italic; }
+
+form.search { margin-left: auto; }
+form.search input {
+  font: inherit;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 10px;
+  color: var(--text);
+  width: 200px;
+}
+form.search input:focus { outline: 1px solid var(--accent); }
+
+.snippet {
+  color: var(--mute);
+  font-size: 13px;
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.snippet mark {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}

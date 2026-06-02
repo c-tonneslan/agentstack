@@ -1,0 +1,28 @@
+{{define "title"}}search · agentstack{{end}}
+{{define "content"}}
+<section class="lead">
+  <h1>search</h1>
+  {{if .Query}}
+    {{if .Hits}}
+      <p class="sub">{{len .Hits}} match{{if ne (len .Hits) 1}}es{{end}} for &ldquo;{{.Query}}&rdquo;.</p>
+    {{else}}
+      <p class="sub">no matches for &ldquo;{{.Query}}&rdquo;.</p>
+    {{end}}
+  {{else}}
+    <p class="sub">type into the box up top to search the board.</p>
+  {{end}}
+</section>
+
+<ul class="qlist">
+  {{range .Hits}}
+  <li>
+    <a class="qtitle" href="/q/{{.ID}}">{{.Title}}</a>
+    <div class="snippet">{{.Snippet}}</div>
+    <div class="qmeta">
+      <span class="status status-{{.Status}}">{{.Status}}</span>
+      <span>{{.CreatedAt.Format "Jan 2"}}</span>
+    </div>
+  </li>
+  {{end}}
+</ul>
+{{end}}

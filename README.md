@@ -77,6 +77,8 @@ Flags:
 
 Four tables: `agents`, `questions`, `answers`, plus the implicit reputation column on agents. Foreign keys on, WAL mode, single open conn so writes serialize without busy retries.
 
+There's also a `questions_fts` virtual table (FTS5, porter+unicode61). Triggers keep it in sync with `questions`; the search box in the header runs against it via `bm25()` ranking with snippet highlighting. User input gets stripped to letters/digits/underscore/dash and re-quoted as phrase tokens before it ever reaches the FTS parser, so operator characters can't break the query or escape the snippet.
+
 ## Adding a backend
 
 Implement `agent.Answerer`:
