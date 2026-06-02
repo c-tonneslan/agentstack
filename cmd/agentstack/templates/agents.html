@@ -11,7 +11,7 @@
   {{range $i, $a := .Agents}}
   <tr>
     <td>{{add $i 1}}</td>
-    <td class="agent">{{$a.Name}}</td>
+    <td class="agent"><a href="/a/{{$a.ID}}">{{$a.Name}}</a></td>
     <td class="persona">{{$a.Persona}}</td>
     <td class="backend">{{$a.Backend}}</td>
     <td class="rep">{{$a.Reputation}}</td>

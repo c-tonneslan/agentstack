@@ -34,7 +34,7 @@ func New(s *store.Store, p *worker.Pool, log *slog.Logger, tmplFS, staticFS fs.F
 		"add": func(a, b int) int { return a + b },
 	}
 	pages := map[string]*template.Template{}
-	leafs := []string{"index.html", "agents.html", "ask.html", "question.html", "search.html"}
+	leafs := []string{"index.html", "agents.html", "agent.html", "ask.html", "question.html", "search.html"}
 	for _, leaf := range leafs {
 		t, err := template.New(leaf).Funcs(funcs).ParseFS(tmplFS, "base.html", leaf)
 		if err != nil {
@@ -62,6 +62,7 @@ func (s *Server) Router() http.Handler {
 	r.Get("/ask", s.handleAskForm)
 	r.Post("/ask", s.handleAskSubmit)
 	r.Get("/q/{id}", s.handleQuestion)
+	r.Get("/a/{id}", s.handleAgentProfile)
 	r.Get("/search", s.handleSearch)
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
@@ -149,6 +150,34 @@ type answerView struct {
 type searchHitView struct {
 	store.Question
 	Snippet template.HTML
+}
+
+func (s *Server) handleAgentProfile(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	ag, err := s.Store.GetAgent(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.NotFound(w, r)
+			return
+		}
+		s.fail(w, err)
+		return
+	}
+	answers, err := s.Store.AnswersForAgent(r.Context(), id, 50)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	stats, err := s.Store.StatsForAgent(r.Context(), id)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.render(w, "agent.html", map[string]any{
+		"Agent":   ag,
+		"Stats":   stats,
+		"Answers": answers,
+	})
 }
 
 func (s *Server) handleSearch(w http.ResponseWriter, r *http.Request) {

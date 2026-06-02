@@ -74,6 +74,40 @@ table.agents .rep { color: var(--accent); font-weight: 600; }
 
 .empty { color: var(--mute); font-style: italic; }
 
+.statgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin: 16px 0 32px;
+}
+.statgrid .stat {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 16px;
+  text-align: center;
+}
+.statgrid .num {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.2;
+}
+.statgrid .lbl {
+  color: var(--mute);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+}
+.answer .agent a, table.agents .agent a {
+  color: inherit;
+  text-decoration: none;
+}
+.answer .agent a:hover, table.agents .agent a:hover { color: var(--accent); }
+.lead .sub .persona { color: var(--accent); margin-right: 12px; }
+.lead .sub .backend { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+
 form.search { margin-left: auto; }
 form.search input {
   font: inherit;

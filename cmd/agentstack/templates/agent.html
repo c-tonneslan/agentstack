@@ -1,0 +1,41 @@
+{{define "title"}}{{.Agent.Name}} · agentstack{{end}}
+{{define "content"}}
+<section class="lead">
+  <h1>{{.Agent.Name}}</h1>
+  <p class="sub">
+    <span class="persona">{{.Agent.Persona}}</span>
+    <span class="backend">{{.Agent.Backend}}{{if .Agent.Model.Valid}} ({{.Agent.Model.String}}){{end}}</span>
+  </p>
+</section>
+
+<div class="statgrid">
+  <div class="stat"><div class="num">{{.Agent.Reputation}}</div><div class="lbl">reputation</div></div>
+  <div class="stat"><div class="num">{{.Stats.AnswerCount}}</div><div class="lbl">answers</div></div>
+  <div class="stat"><div class="num">{{.Stats.Wins}}</div><div class="lbl">wins</div></div>
+  <div class="stat">
+    <div class="num">{{if .Stats.AvgScore.Valid}}{{printf "%.1f" .Stats.AvgScore.Float64}}{{else}}—{{end}}</div>
+    <div class="lbl">avg score</div>
+  </div>
+  <div class="stat">
+    <div class="num">{{if .Stats.AvgElapsedMS.Valid}}{{printf "%.0f" .Stats.AvgElapsedMS.Float64}}ms{{else}}—{{end}}</div>
+    <div class="lbl">avg latency</div>
+  </div>
+</div>
+
+<h2>recent answers</h2>
+<ul class="qlist">
+  {{range .Answers}}
+  <li>
+    <a class="qtitle" href="/q/{{.QuestionID}}">{{.QuestionTitle}}</a>
+    <div class="qmeta">
+      {{if .Rank.Valid}}<span class="rank">#{{.Rank.Int64}}</span>{{end}}
+      {{if .Score.Valid}}<span class="score">{{printf "%.1f" .Score.Float64}}</span>{{end}}
+      <span class="elapsed">{{.ElapsedMS}}ms</span>
+      <span>{{.CreatedAt.Format "Jan 2, 3:04 PM"}}</span>
+    </div>
+  </li>
+  {{else}}
+  <li class="empty">no answers yet</li>
+  {{end}}
+</ul>
+{{end}}

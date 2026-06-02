@@ -16,7 +16,7 @@
   {{range .Answers}}
   <article class="answer{{if eq .Rank.Int64 1}} winner{{end}}">
     <header>
-      <span class="agent">{{.AgentName}}</span>
+      <span class="agent"><a href="/a/{{.AgentID}}">{{.AgentName}}</a></span>
       <span class="persona">{{.Persona}}</span>
       {{if .Rank.Valid}}<span class="rank">#{{.Rank.Int64}}</span>{{end}}
       {{if .Score.Valid}}<span class="score">{{printf "%.1f" .Score.Float64}}</span>{{end}}

@@ -145,6 +145,53 @@ func TestSearchEscapesUserContentButKeepsMark(t *testing.T) {
 	}
 }
 
+func TestAgentProfileRenders(t *testing.T) {
+	srv, s, teardown := testServer(t)
+	defer teardown()
+	ctx := context.Background()
+	now := time.Now()
+
+	ag := store.Agent{ID: "ag1", Name: "Pike", Persona: "minimalist", Backend: "mock", Reputation: 11, CreatedAt: now}
+	if err := s.InsertAgent(ctx, ag); err != nil {
+		t.Fatalf("insert agent: %v", err)
+	}
+	if err := s.InsertQuestion(ctx, store.Question{ID: "q1", Title: "channels?", Body: "b", Status: "judged", CreatedAt: now}); err != nil {
+		t.Fatalf("insert question: %v", err)
+	}
+	if err := s.InsertAnswer(ctx, store.Answer{ID: "a1", QuestionID: "q1", AgentID: "ag1", Body: "x", ElapsedMS: 120, CreatedAt: now}); err != nil {
+		t.Fatalf("insert answer: %v", err)
+	}
+	if err := s.UpdateAnswerJudgment(ctx, "a1", 9.0, 1, "best"); err != nil {
+		t.Fatalf("judge: %v", err)
+	}
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/a/ag1", nil)
+	srv.Router().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "Pike") {
+		t.Errorf("expected Pike on profile, got: %s", body)
+	}
+	if !strings.Contains(body, `href="/q/q1"`) {
+		t.Errorf("expected link back to question, got: %s", body)
+	}
+}
+
+func TestMissingAgentProfileIs404(t *testing.T) {
+	srv, _, teardown := testServer(t)
+	defer teardown()
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/a/nope", nil)
+	srv.Router().ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("want 404, got %d", rec.Code)
+	}
+}
+
 func TestSearchEmptyQueryRenders(t *testing.T) {
 	srv, _, teardown := testServer(t)
 	defer teardown()
