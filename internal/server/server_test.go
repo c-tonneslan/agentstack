@@ -215,3 +215,117 @@ func TestMissingQuestionIs404(t *testing.T) {
 		t.Fatalf("want 404, got %d", rec.Code)
 	}
 }
+
+func seedAgent(t *testing.T, s *store.Store, id, name, persona string) {
+	t.Helper()
+	if err := s.InsertAgent(context.Background(), store.Agent{
+		ID: id, Name: name, Persona: persona, Backend: "mock", CreatedAt: time.Now(),
+	}); err != nil {
+		t.Fatalf("insert agent: %v", err)
+	}
+}
+
+func TestAgentsListRenders(t *testing.T) {
+	srv, s, teardown := testServer(t)
+	defer teardown()
+
+	seedAgent(t, s, "agent-test", "test-agent", "skeptic")
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/agents", nil)
+	srv.Router().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "test-agent") {
+		t.Errorf("agents page should list the seeded agent name; got:\n%s", rec.Body.String())
+	}
+}
+
+func TestAskFormRenders(t *testing.T) {
+	srv, _, teardown := testServer(t)
+	defer teardown()
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/ask", nil)
+	srv.Router().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("want 200, got %d", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "<form") {
+		t.Error("ask page should include a <form")
+	}
+}
+
+func TestAskSubmitInsertsAndRedirects(t *testing.T) {
+	srv, s, teardown := testServer(t)
+	defer teardown()
+	seedAgent(t, s, "agent-test", "test-agent", "skeptic")
+
+	form := strings.NewReader("title=channels+or+mutexes&body=which+is+simpler&bounty=10")
+	req := httptest.NewRequest(http.MethodPost, "/ask", form)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	srv.Router().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("want 303, got %d (body: %s)", rec.Code, rec.Body.String())
+	}
+	loc := rec.Header().Get("Location")
+	if !strings.HasPrefix(loc, "/q/") {
+		t.Errorf("Location should redirect to a new question, got %q", loc)
+	}
+	id := strings.TrimPrefix(loc, "/q/")
+	if id == "" {
+		t.Fatal("redirect had no question id")
+	}
+
+	q, err := s.GetQuestion(context.Background(), id)
+	if err != nil {
+		t.Fatalf("inserted question not found: %v", err)
+	}
+	if q.Title != "channels or mutexes" {
+		t.Errorf("title not persisted: %q", q.Title)
+	}
+	if q.Bounty != 10 {
+		t.Errorf("bounty not persisted: %d", q.Bounty)
+	}
+}
+
+func TestAskSubmitRejectsMissingFields(t *testing.T) {
+	srv, _, teardown := testServer(t)
+	defer teardown()
+
+	// Body but no title.
+	form := strings.NewReader("body=just+a+body")
+	req := httptest.NewRequest(http.MethodPost, "/ask", form)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	srv.Router().ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("missing title should 400, got %d", rec.Code)
+	}
+}
+
+func TestAskSubmitClampsNegativeBounty(t *testing.T) {
+	srv, s, teardown := testServer(t)
+	defer teardown()
+	seedAgent(t, s, "agent-test", "test-agent", "skeptic")
+
+	form := strings.NewReader("title=t&body=b&bounty=-5")
+	req := httptest.NewRequest(http.MethodPost, "/ask", form)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	srv.Router().ServeHTTP(rec, req)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("want 303, got %d", rec.Code)
+	}
+	id := strings.TrimPrefix(rec.Header().Get("Location"), "/q/")
+	q, err := s.GetQuestion(context.Background(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q.Bounty != 0 {
+		t.Errorf("negative bounty should clamp to 0, got %d", q.Bounty)
+	}
+}
