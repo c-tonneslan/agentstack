@@ -20,6 +20,16 @@ import (
 	"github.com/c-tonneslan/agentstack/internal/worker"
 )
 
+// Limits on /ask submissions. The body cap stops a posted form from
+// sitting in memory unbounded; the title/body length caps keep a single
+// question from filling the agent's prompt window. Generous on the body
+// side because real question bodies do include code excerpts.
+const (
+	maxAskBodyBytes = 64 * 1024
+	maxTitleLen     = 200
+	maxBodyLen      = 32 * 1024
+)
+
 type Server struct {
 	Store  *store.Store
 	Pool   *worker.Pool
@@ -109,6 +119,10 @@ func (s *Server) handleAskForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAskSubmit(w http.ResponseWriter, r *http.Request) {
+	// Cap the body the form parser will read. Without this, a posted form
+	// is unbounded and a multi-MB body would sit in memory while the worker
+	// shells it out to every agent backend.
+	r.Body = http.MaxBytesReader(w, r.Body, maxAskBodyBytes)
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -117,6 +131,14 @@ func (s *Server) handleAskSubmit(w http.ResponseWriter, r *http.Request) {
 	body := strings.TrimSpace(r.FormValue("body"))
 	if title == "" || body == "" {
 		http.Error(w, "title and body required", http.StatusBadRequest)
+		return
+	}
+	if len(title) > maxTitleLen {
+		http.Error(w, "title too long", http.StatusBadRequest)
+		return
+	}
+	if len(body) > maxBodyLen {
+		http.Error(w, "body too long", http.StatusBadRequest)
 		return
 	}
 	bounty, _ := strconv.Atoi(r.FormValue("bounty"))

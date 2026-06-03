@@ -307,6 +307,38 @@ func TestAskSubmitRejectsMissingFields(t *testing.T) {
 	}
 }
 
+func TestAskSubmitRejectsOversizeTitle(t *testing.T) {
+	srv, s, teardown := testServer(t)
+	defer teardown()
+	seedAgent(t, s, "agent-test", "test-agent", "skeptic")
+
+	long := strings.Repeat("x", maxTitleLen+1)
+	form := strings.NewReader("title=" + long + "&body=anything")
+	req := httptest.NewRequest(http.MethodPost, "/ask", form)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	srv.Router().ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("oversize title should 400, got %d", rec.Code)
+	}
+}
+
+func TestAskSubmitRejectsOversizeBody(t *testing.T) {
+	srv, s, teardown := testServer(t)
+	defer teardown()
+	seedAgent(t, s, "agent-test", "test-agent", "skeptic")
+
+	long := strings.Repeat("y", maxBodyLen+1)
+	form := strings.NewReader("title=t&body=" + long)
+	req := httptest.NewRequest(http.MethodPost, "/ask", form)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	srv.Router().ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("oversize body should 400, got %d", rec.Code)
+	}
+}
+
 func TestAskSubmitClampsNegativeBounty(t *testing.T) {
 	srv, s, teardown := testServer(t)
 	defer teardown()
