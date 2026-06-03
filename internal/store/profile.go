@@ -16,10 +16,10 @@ type AgentAnswer struct {
 // AgentStats are the rollup numbers shown on the agent profile page.
 // Wins counts rank=1 finishes. AvgScore is across judged answers only.
 type AgentStats struct {
-	AnswerCount   int
-	Wins          int
-	AvgScore      sql.NullFloat64
-	AvgElapsedMS  sql.NullFloat64
+	AnswerCount    int
+	Wins           int
+	AvgScore       sql.NullFloat64
+	AvgElapsedMS   sql.NullFloat64
 	LastAnsweredAt sql.NullInt64
 }
 
