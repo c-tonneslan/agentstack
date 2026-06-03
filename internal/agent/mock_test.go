@@ -56,6 +56,13 @@ func TestMockTitleSubstitution(t *testing.T) {
 	t.Errorf("never saw a template that included {{title}}")
 }
 
+func TestMockString(t *testing.T) {
+	m := Mock{Delay: 0}
+	if !strings.Contains(m.String(), "Mock{") {
+		t.Errorf("String() = %q", m.String())
+	}
+}
+
 func TestMockPersonaBranches(t *testing.T) {
 	cases := []string{"skeptic", "pragmatist", "theorist", "hacker", ""}
 	seen := map[string]bool{}
